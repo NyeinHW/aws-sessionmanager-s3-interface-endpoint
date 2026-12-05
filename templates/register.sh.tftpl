@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+umask 077
+exec > /var/log/hybrid-registration.log 2>&1
+# Never enable shell tracing here: activation credentials are sensitive.
+snap stop amazon-ssm-agent
+for i in $(seq 1 30); do
+  if /snap/amazon-ssm-agent/current/amazon-ssm-agent -register -code '${activation_code}' -id '${activation_id}' -region '${region}' >/dev/null 2>&1; then
+    snap start amazon-ssm-agent
+    echo 'Hybrid registration succeeded.'
+    exit 0
+  fi
+  echo "Registration attempt $i failed."
+  sleep 15
+done
+echo 'Hybrid registration failed after retries.' >&2
+exit 1
